@@ -1,0 +1,27 @@
+name: Compilar VOCAL DRAW PRO (Windows)
+on: [push, workflow_dispatch]
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+      - name: Compilar plugin y pruebas
+        run: cmake --build build --config Release --target VocalDrawPro_VST3 VdpTests --parallel
+      - name: Ejecutar pruebas
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Crear instalador
+        run: |
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\VocalDrawPro.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VocalDrawPro-Instalador
+          path: installer/Output/*.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VocalDrawPro-VST3
+          path: build/VocalDrawPro_artefacts/Release/VST3/
+          if-no-files-found: error
